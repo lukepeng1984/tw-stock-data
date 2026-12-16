@@ -1,0 +1,21 @@
+name: 每日記錄三大法人未平倉
+on:
+  schedule:
+    - cron: "30 13 * * 1-5"   # 台北 21:30(期交所通常已公布當日資料)
+    - cron: "0 23 * * 0-4"    # 台北隔天 07:00 補抓一次,以防前一晚還沒公布
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/oi.py
+      - name: 有新資料才提交
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/oi_hist.json
+          git diff --cached --quiet || git commit -m "記錄未平倉 $(date -u +%Y-%m-%d)"
+          git push
